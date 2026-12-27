@@ -4,19 +4,43 @@ import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { JobList } from "@/components/JobList"
 import { DottedSeparator } from "@/components/DottedSeparator"
-import { Search, Filter, Plus } from "lucide-react"
+import { Search, Filter, Plus, RefreshCw } from "lucide-react"
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [syncing, setSyncing] = useState(false)
+  const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number } | null>(null)
   const [view, setView] = useState<"matched" | "all">("matched")
 
-  useEffect(() => {
+  const loadJobs = async () => {
     const load = view === "matched" ? api.getMatchedJobs() : api.getJobs()
-    load
-      .then((data: any) => setJobs(data))
-      .finally(() => setLoading(false))
+    const data = await load
+    setJobs(data)
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    loadJobs()
   }, [view])
+
+  const handleSync = async () => {
+    setSyncing(true)
+    setSyncResult(null)
+    try {
+      const res: any = await api.ingest()
+      setSyncResult({
+        added: res.added ?? 0,
+        skipped: res.skipped ?? 0,
+        failed: res.failed ?? 0,
+      })
+      await loadJobs()
+    } catch (err) {
+      console.error("Sync failed", err)
+    } finally {
+      setSyncing(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -56,11 +80,24 @@ export default function JobsPage() {
           >
             Matched only
           </button>
-          <button className="flex items-center gap-2 bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors">
-            <Plus size={16} /> Sync now
+          <button
+            onClick={handleSync}
+            disabled={syncing}
+            className={`flex items-center gap-2 bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            {syncing && <RefreshCw size={16} className="animate-spin" />}
+            <Plus size={16} />
+            {syncing ? "Syncing…" : syncResult ? `Synced (+${syncResult.added}, –${syncResult.skipped})` : "Sync now"}
           </button>
         </div>
       </div>
+
+      {syncResult && (
+        <div className="text-xs text-white/60 mb-4">
+          Added {syncResult.added} • Skipped {syncResult.skipped} duplicates
+          {syncResult.failed > 0 && ` • ${syncResult.failed} source(s) failed`}
+        </div>
+      )}
 
       <div className="flex items-center gap-2 text-xs text-white/40 mb-4">
         <Search size={14} />

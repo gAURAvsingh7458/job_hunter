@@ -52,8 +52,16 @@ def get_job(job_id: int, session: Session = Depends(get_session)):
 
 @app.post("/ingest")
 def ingest(session: Session = Depends(get_session)):
-    jobs = ingest_all(session)
-    return {"ingested": len(jobs)}
+    results = ingest_all(session)
+    total_added = sum(v["added"] for v in results.values())
+    total_skipped = sum(v["skipped"] for v in results.values())
+    total_failed = sum(v["failed"] for v in results.values())
+    return {
+        "sources": results,
+        "added": total_added,
+        "skipped": total_skipped,
+        "failed": total_failed,
+    }
 
 
 # ---------- Profile ----------

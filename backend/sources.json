@@ -1,0 +1,16 @@
+{
+  "remotive": {
+    "enabled": true,
+    "cache_ttl_hours": 6
+  },
+  "greenhouse": {
+    "enabled": true,
+    "companies": ["stripe"],
+    "cache_ttl_hours": 6
+  },
+  "lever": {
+    "enabled": true,
+    "companies": ["linkedin"],
+    "cache_ttl_hours": 6
+  }
+}

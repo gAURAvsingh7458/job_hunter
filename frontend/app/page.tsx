@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { DottedSeparator } from "@/components/DottedSeparator"
 import { ProfileEditor } from "@/components/ProfileEditor"
-import { Rocket, Mail, Calendar, Zap, TrendingUp } from "lucide-react"
+import { Rocket, Mail, Calendar, Zap, TrendingUp, RefreshCw } from "lucide-react"
 
 interface Job {
   id: number
@@ -21,15 +21,36 @@ export default function Dashboard() {
   const [profile, setProfile] = useState<any>(null)
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
+  const [syncing, setSyncing] = useState(false)
+  const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number } | null>(null)
+
+  const loadJobs = async () => {
+    const [p, j] = await Promise.all([api.getProfile(), api.getMatchedJobs()])
+    setProfile(p)
+    setJobs(j)
+  }
 
   useEffect(() => {
-    Promise.all([api.getProfile(), api.getMatchedJobs()])
-      .then(([p, j]: any) => {
-        setProfile(p)
-        setJobs(j)
-      })
-      .finally(() => setLoading(false))
+    loadJobs().finally(() => setLoading(false))
   }, [])
+
+  const handleSync = async () => {
+    setSyncing(true)
+    setSyncResult(null)
+    try {
+      const res: any = await api.ingest()
+      setSyncResult({
+        added: res.added ?? 0,
+        skipped: res.skipped ?? 0,
+        failed: res.failed ?? 0,
+      })
+      await loadJobs()
+    } catch (err) {
+      console.error("Sync failed", err)
+    } finally {
+      setSyncing(false)
+    }
+  }
 
   const matched = jobs.filter((j) => (j.match_score ?? 0) >= 60)
   const appliedToday = 0 // placeholder; wire to applications table later
@@ -57,8 +78,13 @@ export default function Dashboard() {
           <button className="text-xs font-medium text-white border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
             Open jobs
           </button>
-          <button className="bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors">
-            Sync jobs
+          <button
+            onClick={handleSync}
+            disabled={syncing}
+            className={`bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2`}
+          >
+            {syncing && <RefreshCw size={16} className="animate-spin" />}
+            {syncing ? "Syncing…" : syncResult ? `Synced (+${syncResult.added}, –${syncResult.skipped})` : "Sync jobs"}
           </button>
         </div>
       </div>
