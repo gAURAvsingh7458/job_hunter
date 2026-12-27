@@ -1,26 +1,37 @@
+import re
 from typing import List, Tuple
 from .models import Job, Profile
 
 
-def _tokenize(text: str) -> List[str]:
-    return [t.strip().lower() for t in text.replace(",", " ").split() if t.strip()]
+def _whole_word_search(term: str, text: str) -> bool:
+    r"""Return True if term appears as a whole term in text (case-insensitive).
+
+    Boundaries (?<![\w+#]) and (?![\w+#]) prevent substring matches so that,
+    for example, "r" does not match inside "engineer" and "java" does not
+    match inside "javascript", while "c++", "c#" and "node.js" still match.
+    """
+    pattern = re.compile(
+        r"(?<![\w+#])" + re.escape(term) + r"(?![\w+#])",
+        re.IGNORECASE,
+    )
+    return pattern.search(text) is not None
 
 
 def compute_match(job: Job, profile: Profile) -> Tuple[int, List[str]]:
-    """
+    r"""
     Deterministic match scoring for Sprint 0.
     Returns (score 0-100, explanation strings).
     """
     score = 0
     reasons: List[str] = []
 
-    job_text = f"{job.title} {job.description_clean} {job.company}".lower()
-    job_tokens = set(_tokenize(job_text))
+    # Search text: title + raw + clean description (company excluded)
+    search_text = f"{job.title} {job.description_raw} {job.description_clean}"
 
-    # --- Skill overlap ---
+    # --- Skill overlap (whole-term matching) ---
     matched_skills = []
     for skill in profile.skills:
-        if skill.lower() in job_text:
+        if _whole_word_search(skill, search_text):
             matched_skills.append(skill)
 
     if matched_skills:
@@ -33,14 +44,15 @@ def compute_match(job: Job, profile: Profile) -> Tuple[int, List[str]]:
     else:
         reasons.append("No direct skill keywords found in JD")
 
-    # --- Role fit ---
-    role_hits = 0
+    # --- Role fit (whole-term matching, list only matched roles) ---
+    matched_roles = []
     for role in profile.target_roles:
-        if role.lower() in job_text:
-            role_hits += 1
-    if role_hits:
-        score += min(role_hits * 10, 20)
-        reasons.append(f"Target role matched: {', '.join(profile.target_roles[:3])}")
+        if _whole_word_search(role, search_text):
+            matched_roles.append(role)
+
+    if matched_roles:
+        score += min(len(matched_roles) * 10, 20)
+        reasons.append(f"Target role matched: {', '.join(matched_roles[:3])}")
 
     # --- Location / remote ---
     if profile.remote_preferred and job.remote:
@@ -57,8 +69,31 @@ def compute_match(job: Job, profile: Profile) -> Tuple[int, List[str]]:
     elif profile.salary_min and job.salary_min:
         reasons.append("Salary below your minimum")
 
-    # Cap at 100
-    score = min(score, 100)
+    # --- Experience requirements (penalties 3 and 4: apply only one) ---
+    experience_penalty_applied = False
+
+    # Penalty 3: years requirement read from description_raw
+    years_match = re.search(r"(\d+)\s*\+?\s*years?\b", job.description_raw, re.IGNORECASE)
+    if years_match:
+        required_years = int(years_match.group(1))
+        if required_years > profile.years_experience + 1:
+            score -= 30
+            reasons.append(f"Needs {required_years}+ years")
+            experience_penalty_applied = True
+
+    # Penalty 4: senior-level title with low experience
+    if not experience_penalty_applied and profile.years_experience < 3:
+        senior_keywords = ["senior", "lead", "staff", "principal"]
+        title_lower = job.title.lower()
+        for kw in senior_keywords:
+            if kw in title_lower:
+                score -= 30
+                reasons.append(f"Senior-level role ({kw}) with limited experience")
+                experience_penalty_applied = True
+                break
+
+    # Clamp score between 0 and 100
+    score = max(0, min(score, 100))
 
     return score, reasons
 
