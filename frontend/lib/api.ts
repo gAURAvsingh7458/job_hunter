@@ -16,9 +16,18 @@ async function request(path: string, options: RequestInit = {}) {
 
 export const api = {
   getJobs: () => request("/jobs"),
-  getMatchedJobs: () => request("/jobs/matched"),
+  getMatchedJobs: (params?: { job_type?: string; seniority?: string; eligibility?: string; show_hidden?: boolean }) => {
+    const qs = new URLSearchParams()
+    if (params?.job_type) qs.set("job_type", params.job_type)
+    if (params?.seniority) qs.set("seniority", params.seniority)
+    if (params?.eligibility) qs.set("eligibility", params.eligibility)
+    if (params?.show_hidden) qs.set("show_hidden", "true")
+    const url = qs.toString() ? `/jobs/matched?${qs.toString()}` : "/jobs/matched"
+    return request(url)
+  },
   getJob: (id: number) => request(`/jobs/${id}`),
   ingest: () => request("/ingest", { method: "POST" }),
+  getHiddenCount: () => request("/jobs/hidden-count"),
   getProfile: () => request("/profile"),
   updateProfile: (body: unknown) => request("/profile", { method: "PUT", body: JSON.stringify(body) }),
   health: () => request("/health"),

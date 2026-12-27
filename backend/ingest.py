@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 
 from .database import engine
 from .models import Job
+from .classify import classify_job
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +98,7 @@ def _normalize_job(source: str, raw: Dict[str, Any]) -> Dict[str, Any]:
         "remote": bool(raw.get("remote", False)),
         "salary_min": raw.get("salary_min"),
         "salary_max": raw.get("salary_max"),
+        "salary_currency": raw.get("salary_currency"),
         "url": raw["url"],
         "description_raw": raw.get("description_raw") or "",
         "description_clean": raw.get("description_clean") or "",
@@ -206,6 +208,13 @@ def fetch_lever(company: str) -> Tuple[List[Dict[str, Any]], int, int]:
                 posted_at = datetime.fromtimestamp(created_at / 1000, tz=timezone.utc).isoformat()
             except (ValueError, OSError):
                 posted_at = None
+
+        # Lever provides salaryRange with min/max/currency — keep as-is, no conversion
+        salary_range = item.get("salaryRange") or {}
+        salary_min = salary_range.get("min") if salary_range else None
+        salary_max = salary_range.get("max") if salary_range else None
+        salary_currency = salary_range.get("currency") if salary_range else None
+
         jobs.append(
             _normalize_job(
                 "lever",
@@ -215,8 +224,9 @@ def fetch_lever(company: str) -> Tuple[List[Dict[str, Any]], int, int]:
                     "company": company,
                     "location": location_name,
                     "remote": item.get("categories", {}).get("workplaceType") == "remote",
-                    "salary_min": None,
-                    "salary_max": None,
+                    "salary_min": salary_min,
+                    "salary_max": salary_max,
+                    "salary_currency": salary_currency,
                     "url": item.get("hostedUrl") or item.get("applyUrl", ""),
                     "description_raw": item.get("description", ""),
                     "description_clean": description_clean,
@@ -305,6 +315,7 @@ def ingest_all(db: Session) -> Dict[str, Dict[str, int]]:
                     continue
 
                 job = Job(**raw_job)
+                classify_job(job)
                 db.add(job)
                 counts["added"] += 1
 

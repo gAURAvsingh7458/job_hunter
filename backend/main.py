@@ -1,12 +1,14 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
-from typing import List
+from typing import List, Optional
+from datetime import datetime
 
 from .database import engine, create_db_and_tables, get_session
 from .models import Job, JobRead, Profile, ProfileRead, ProfileUpdate
 from .ingest import ingest_all
 from .match import match_jobs
+from .migrate import migrate
 
 app = FastAPI(title="CareerPilot", version="0.1.0")
 
@@ -22,6 +24,8 @@ app.add_middleware(
 @app.on_event("startup")
 def on_startup():
     create_db_and_tables()
+    with Session(engine) as session:
+        migrate(session)
 
 
 # ---------- Jobs ----------
@@ -33,13 +37,49 @@ def list_jobs(session: Session = Depends(get_session)):
 
 
 @app.get("/jobs/matched", response_model=List[JobRead])
-def matched_jobs(session: Session = Depends(get_session)):
+def matched_jobs(
+    session: Session = Depends(get_session),
+    job_type: Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
+    eligibility: Optional[str] = Query(None),
+    show_hidden: bool = Query(False),
+):
     jobs = session.exec(select(Job)).all()
+
+    # Apply classification-based filters (always, with or without profile)
+    filtered = []
+    for job in jobs:
+        # Default: hide senior and restricted jobs unless show_hidden
+        if not show_hidden:
+            if job.seniority == "senior":
+                continue
+            if job.eligibility == "restricted":
+                continue
+
+        if job_type and job.job_type != job_type:
+            continue
+        if seniority and job.seniority != seniority:
+            continue
+        if eligibility and job.eligibility != eligibility:
+            continue
+
+        filtered.append(job)
+
     profile = session.exec(select(Profile)).first()
     if not profile:
-        # return raw jobs unranked if no profile yet
-        return jobs
-    return match_jobs(jobs, profile)
+        return filtered
+    return match_jobs(filtered, profile)
+
+
+@app.get("/jobs/hidden-count")
+def hidden_count(session: Session = Depends(get_session)):
+    """Return how many jobs would be hidden by default filters."""
+    jobs = session.exec(select(Job)).all()
+    hidden = 0
+    for job in jobs:
+        if job.seniority == "senior" or job.eligibility == "restricted":
+            hidden += 1
+    return {"hidden": hidden, "total": len(jobs)}
 
 
 @app.get("/jobs/{job_id}", response_model=JobRead)
@@ -91,9 +131,6 @@ def update_profile(update: ProfileUpdate, session: Session = Depends(get_session
     session.commit()
     session.refresh(profile)
     return profile
-
-
-from datetime import datetime  # noqa: E402
 
 
 @app.get("/health")

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Clock, MapPin, DollarSign } from "lucide-react"
+import { ArrowRight, Clock, MapPin } from "lucide-react"
 
 interface JobCardProps {
   job: {
@@ -10,6 +10,7 @@ interface JobCardProps {
     remote?: boolean
     salary_min?: number | null
     salary_max?: number | null
+    salary_currency?: string | null
     match_score?: number | null
     match_explanation?: string[] | null
     posted_at?: string | null
@@ -26,6 +27,8 @@ export function JobCard({ job }: JobCardProps) {
       : score >= 40
         ? "bg-white/5 text-white/60 border-white/10"
         : "bg-white/5 text-white/30 border-white/5"
+
+  const hasSalary = job.salary_min != null && job.salary_max != null
 
   return (
     <article className="group card p-5 hover:border-nothing-orange/50 transition-colors">
@@ -61,10 +64,9 @@ export function JobCard({ job }: JobCardProps) {
           <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${scoreColor}`}>
             {score}% match
           </span>
-          {job.salary_min && job.salary_max && (
+          {hasSalary && (
             <div className="flex items-center gap-1 text-sm text-white">
-              <DollarSign size={14} className="text-nothing-orange" />
-              ${(job.salary_min / 1000).toFixed(0)}k – ${(job.salary_max / 1000).toFixed(0)}k
+              {job.salary_min} – {job.salary_max} {job.salary_currency || ""}
             </div>
           )}
           <Link

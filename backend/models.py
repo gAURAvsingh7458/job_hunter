@@ -12,10 +12,15 @@ class JobBase(SQLModel):
     remote: bool = False
     salary_min: Optional[int] = None
     salary_max: Optional[int] = None
+    salary_currency: Optional[str] = None
     url: str
     description_raw: str = ""
     description_clean: str = ""
     posted_at: Optional[datetime] = None
+    job_type: Optional[str] = None        # internship / full_time / unknown
+    seniority: Optional[str] = None       # intern / entry / mid / senior / unknown
+    eligibility: Optional[str] = None     # india_ok / restricted / unknown
+    min_experience: Optional[int] = None  # parsed from JD, or None
 
 
 class Job(JobBase, table=True):
