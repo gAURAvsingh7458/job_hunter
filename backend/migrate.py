@@ -22,9 +22,8 @@ def migrate(db: Session) -> None:
             # Column already exists — ignore
             db.rollback()
 
-    # Classify all existing jobs that aren't classified yet
+    # Reclassify ALL existing jobs (not only rows where job_type is null)
     jobs = db.exec(select(Job)).all()
     for job in jobs:
-        if job.job_type is None:
-            classify_job(job)
+        classify_job(job)
     db.commit()

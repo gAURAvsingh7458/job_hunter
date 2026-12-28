@@ -3,76 +3,80 @@ from typing import Optional
 from .models import Job
 
 
-# ---------- job_type ----------
+# ---------- job_type (title only) ----------
 
 _INTERNSHIP_RE = re.compile(r"\b(internship|interns?|co.op|coop)\b", re.IGNORECASE)
 
 
-def classify_job_type(title: str, description_raw: str) -> str:
-    text = f"{title} {description_raw}"
-    if _INTERNSHIP_RE.search(text):
+def classify_job_type(title: str, description_raw: str = "") -> str:
+    """Decide job_type from the title only — never from description words."""
+    if _INTERNSHIP_RE.search(title or ""):
         return "internship"
     return "full_time"
 
 
-# ---------- seniority ----------
+# ---------- seniority (title only) ----------
 
 _SENIOR_RE = re.compile(r"\b(senior|staff|principal|lead|manager)\b", re.IGNORECASE)
-_ENTRY_RE = re.compile(r"\b(junior|entry|associate|assistant|fresher|graduate|new.?grad)\b", re.IGNORECASE)
+_ENTRY_RE = re.compile(
+    r"\b(junior|entry|associate|assistant|fresher|graduate|new.?grad)\b", re.IGNORECASE
+)
 
 
-def classify_seniority(title: str, description_raw: str) -> str:
-    text = f"{title} {description_raw}"
-    if _INTERNSHIP_RE.search(text):
+def classify_seniority(title: str, description_raw: str = "") -> str:
+    """Decide seniority from the title only. Senior keywords win over entry words."""
+    title_text = title or ""
+    if _INTERNSHIP_RE.search(title_text):
         return "intern"
-    if _ENTRY_RE.search(text):
-        return "entry"
-    if _SENIOR_RE.search(text):
+    if _SENIOR_RE.search(title_text):
         return "senior"
+    if _ENTRY_RE.search(title_text):
+        return "entry"
     return "mid"
 
 
 # ---------- eligibility ----------
 
-INDIA_OK_LOCATION_HINTS = [
-    "india", "indian", "bangalore", "bengaluru", "mumbai", "delhi",
-    "hyderabad", "pune", "chennai", "kolkata", "worldwide", "global",
-]
-RESTRICTED_LOCATION_HINTS = [
-    "us only", "usa only", "united states only", "us citizens",
-    "remote - us", "remote-us", "us-based", "us based",
-    "united states", "usa",
-]
+# Whole-word matchers so "Indiana" is NOT matched as "india"
+_INDIA_WORDS_RE = re.compile(
+    r"\b(india|indian|bangalore|bengaluru|mumbai|delhi|hyderabad|pune|chennai|kolkata)\b",
+    re.IGNORECASE,
+)
+_GLOBAL_WORDS_RE = re.compile(r"\b(worldwide|global|anywhere)\b", re.IGNORECASE)
 
 
-def classify_eligibility(title: str, location: Optional[str], description_raw: str) -> str:
-    loc = (location or "").lower()
-    text = f"{title} {description_raw} {loc}".lower()
+def classify_eligibility(
+    title: str, location: Optional[str], description_raw: str = ""
+) -> str:
+    """Decide eligibility from location only.
 
-    # Explicit India signals
-    if any(hint in loc for hint in INDIA_OK_LOCATION_HINTS):
-        if "us" in loc and ("remote - us" in loc or "us-only" in loc or "us only" in loc):
-            return "restricted"
-        return "india_ok"
+    - India whole words / Worldwide / Global / Anywhere -> india_ok
+    - Plain "Remote" -> unknown
+    - Any specific non-India city/country -> restricted
+    - Empty -> unknown
+    """
+    loc = (location or "").strip()
 
-    # "Remote" alone -> unknown (not india_ok, not restricted)
-    if loc.strip() == "remote":
+    if not loc:
         return "unknown"
 
-    # Restricted signals (check location first)
-    if any(hint in loc for hint in RESTRICTED_LOCATION_HINTS):
-        return "restricted"
-    if "united states" in text or re.search(r"\bus\b", loc):
-        return "restricted"
+    # Plain Remote stays unknown
+    if loc.lower() == "remote":
+        return "unknown"
 
-    # Worldwide / global without US restriction -> india_ok
-    if "worldwide" in loc or "global" in loc:
+    # India whole words -> india_ok (so "Indiana" is not India)
+    if _INDIA_WORDS_RE.search(loc):
         return "india_ok"
 
-    return "unknown"
+    # Global-ish words -> india_ok
+    if _GLOBAL_WORDS_RE.search(loc):
+        return "india_ok"
+
+    # Anything else specific -> restricted
+    return "restricted"
 
 
-# ---------- min_experience ----------
+# ---------- min_experience (description only) ----------
 
 _YEARS_RE = re.compile(r"(\d+)\s*\+?\s*years?\b", re.IGNORECASE)
 
@@ -89,8 +93,8 @@ def classify_min_experience(description_raw: str) -> Optional[int]:
 
 def classify_job(job: Job) -> Job:
     """Set job_type, seniority, eligibility, min_experience on the job object."""
-    job.job_type = classify_job_type(job.title, job.description_raw)
-    job.seniority = classify_seniority(job.title, job.description_raw)
-    job.eligibility = classify_eligibility(job.title, job.location, job.description_raw)
+    job.job_type = classify_job_type(job.title)
+    job.seniority = classify_seniority(job.title)
+    job.eligibility = classify_eligibility(job.title, job.location)
     job.min_experience = classify_min_experience(job.description_raw)
     return job

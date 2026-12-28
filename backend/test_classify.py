@@ -63,7 +63,7 @@ REAL_TITLES = [
         "San Francisco, New York",
         "intern",
         "internship",
-        "unknown",
+        "restricted",
         "Summer internship for finance students.",
     ),
     (
@@ -71,7 +71,7 @@ REAL_TITLES = [
         "Seattle, San Francisco",
         "intern",
         "internship",
-        "unknown",
+        "restricted",
         "High school internship program.",
     ),
     (
@@ -79,7 +79,7 @@ REAL_TITLES = [
         "Dublin",
         "senior",
         "full_time",
-        "unknown",
+        "restricted",
         "Staff-level backend engineer role.",
     ),
     (
@@ -103,7 +103,7 @@ REAL_TITLES = [
         "Chicago",
         "mid",
         "full_time",
-        "unknown",
+        "restricted",
         "AI engineer role in Chicago.",
     ),
     (
@@ -111,7 +111,7 @@ REAL_TITLES = [
         "Seattle, WA; San Francisco, CA; New York City, NY",
         "mid",
         "full_time",
-        "unknown",
+        "restricted",
         "Android engineer role in US cities.",
     ),
     (
@@ -119,7 +119,7 @@ REAL_TITLES = [
         "Barcelona",
         "mid",
         "full_time",
-        "unknown",
+        "restricted",
         "Backend engineer role in Barcelona.",
     ),
 ]
@@ -139,6 +139,42 @@ def test_real_titles_classification():
         assert job.eligibility == exp_eligibility, (
             f"{title}: expected eligibility={exp_eligibility}, got {job.eligibility}"
         )
+
+
+# ---------- Required new cases ----------
+
+
+def test_senior_staff_engineer_with_interns_in_description():
+    """'Senior Staff Engineer' + description 'mentor our interns' → senior (title wins)."""
+    job = _job("Senior Staff Engineer", "Remote", "mentor our interns")
+    classify_job(job)
+    assert job.seniority == "senior", f"Expected senior, got {job.seniority}"
+    assert job.job_type == "full_time"
+
+
+def test_engineering_manager_with_graduate_degree():
+    """'Engineering Manager' + description 'Graduate degree' → senior (manager wins)."""
+    job = _job("Engineering Manager", "Remote", "Graduate degree required")
+    classify_job(job)
+    assert job.seniority == "senior", f"Expected senior, got {job.seniority}"
+    assert job.job_type == "full_time"
+
+
+def test_indianapolis_is_not_india():
+    """'Indianapolis, IN' → restricted (whole-word 'india' does not match Indianapolis)."""
+    job = _job("Software Engineer", "Indianapolis, IN", "")
+    classify_job(job)
+    assert job.eligibility == "restricted", f"Expected restricted, got {job.eligibility}"
+
+
+def test_new_york_is_restricted():
+    """'New York, NY' → restricted."""
+    job = _job("Software Engineer", "New York, NY", "")
+    classify_job(job)
+    assert job.eligibility == "restricted", f"Expected restricted, got {job.eligibility}"
+
+
+# ---------- Existing behavior preserved ----------
 
 
 def test_internal_tools_engineer_not_internship():
@@ -173,13 +209,6 @@ def test_remote_alone_is_not_india_ok():
     assert job.eligibility == "unknown"
 
 
-def test_remote_us_is_restricted():
-    """'Remote - US' → restricted."""
-    job = _job("Software Engineer", "Remote - US", "US-only remote role.")
-    classify_job(job)
-    assert job.eligibility == "restricted"
-
-
 def test_min_experience_parsed():
     """'5+ years of experience' → min_experience=5."""
     job = _job("Senior Engineer", "USA", "Requires 5+ years of Python experience.")
@@ -199,7 +228,7 @@ def test_no_experience_in_description():
 
 
 def test_senior_keywords():
-    """Staff, principal, lead → senior."""
+    """Staff, principal, lead, manager → senior."""
     for title in [
         "Staff Engineer, Compute",
         "Principal Data Scientist",
@@ -213,14 +242,20 @@ def test_senior_keywords():
 
 
 def test_entry_keywords():
-    """Junior, entry, associate → entry."""
+    """Junior, entry, assistant, fresher → entry (manager wins over associate)."""
     for title in [
         "Junior Developer",
         "Entry Level Engineer",
-        "Associate Product Manager",
         "Office Assistant",
         "Fresher - Software Engineer",
     ]:
         job = _job(title, "Remote", "")
         classify_job(job)
         assert job.seniority == "entry", f"{title}: expected entry, got {job.seniority}"
+
+
+def test_senior_wins_over_entry():
+    """'Associate Product Manager' → manager (senior) wins over associate (entry)."""
+    job = _job("Associate Product Manager", "Remote", "")
+    classify_job(job)
+    assert job.seniority == "senior", f"Expected senior, got {job.seniority}"
