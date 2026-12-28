@@ -1,14 +1,15 @@
 from fastapi.testclient import TestClient
 from backend.main import app
 from backend.models import Job, Profile, Activity
-from backend.database import engine, create_db_and_tables
+import backend.database as db_module
+from backend.database import create_db_and_tables
 from sqlmodel import Session, select, delete
 
 
 def setup_function():
     """Create a fresh DB and clear all data for each test."""
     create_db_and_tables()
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         session.exec(delete(Activity))
         session.exec(delete(Job))
         session.exec(delete(Profile))
@@ -34,12 +35,13 @@ def _make_job(session: Session, status: str | None = None) -> Job:
     return job
 
 
+
 def _client():
     return TestClient(app)
 
 
 def test_change_status_new_to_shortlisted():
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         job = _make_job(session, "new")
     client = _client()
     resp = client.patch(f"/jobs/{job.id}/status", json={"status": "shortlisted"})
@@ -47,7 +49,7 @@ def test_change_status_new_to_shortlisted():
     data = resp.json()
     assert data["status"] == "shortlisted"
     # Verify activity recorded
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         acts = session.exec(
             select(Activity).where(Activity.job_id == job.id)
         ).all()
@@ -57,7 +59,7 @@ def test_change_status_new_to_shortlisted():
 
 
 def test_change_status_shortlisted_to_applied():
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         job = _make_job(session, "shortlisted")
     client = _client()
     resp = client.patch(f"/jobs/{job.id}/status", json={"status": "applied"})
@@ -66,7 +68,7 @@ def test_change_status_shortlisted_to_applied():
 
 
 def test_change_status_invalid():
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         job = _make_job(session, "new")
     client = _client()
     resp = client.patch(f"/jobs/{job.id}/status", json={"status": "not_a_status"})
@@ -84,7 +86,7 @@ def test_applications_count():
     whatever their current status. No fetched_at fallback."""
     from datetime import datetime, timedelta
 
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         # Job 1: applied yesterday, still "applied" → COUNTED
         j1 = _make_job(session, "applied")
         a1 = Activity(
@@ -134,7 +136,7 @@ def test_applications_count():
 
 
 def test_tracker_returns_all_jobs():
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         _make_job(session, "new")
         _make_job(session, "applied")
     client = _client()
@@ -145,7 +147,7 @@ def test_tracker_returns_all_jobs():
 
 
 def test_matched_hides_ignored_by_default():
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         _make_job(session, "new")
         _make_job(session, "ignored")
     client = _client()
@@ -157,7 +159,7 @@ def test_matched_hides_ignored_by_default():
 
 
 def test_matched_shows_ignored_with_show_hidden():
-    with Session(engine) as session:
+    with Session(db_module.engine) as session:
         _make_job(session, "new")
         _make_job(session, "ignored")
     client = _client()

@@ -32,7 +32,7 @@ export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
-  const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number } | null>(null)
+  const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number; cached: number } | null>(null)
   const [applicationsCount, setApplicationsCount] = useState<number>(0)
 
   const loadJobs = async () => {
@@ -64,6 +64,7 @@ export default function Dashboard() {
         added: res.added ?? 0,
         skipped: res.skipped ?? 0,
         failed: res.failed ?? 0,
+        cached: res.cached ?? 0,
       })
       await loadJobs()
     } catch (err) {
@@ -104,7 +105,11 @@ export default function Dashboard() {
             className={`bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2`}
           >
             {syncing && <RefreshCw size={16} className="animate-spin" />}
-            {syncing ? "Syncing…" : syncResult ? `Synced (+${syncResult.added}, –${syncResult.skipped})` : "Sync jobs"}
+            {syncing
+              ? "Syncing…"
+              : syncResult
+                ? `Synced (+${syncResult.added}, –${syncResult.skipped}${syncResult.cached > 0 ? `, ${syncResult.cached} cached` : ""}${syncResult.failed > 0 ? `, ${syncResult.failed} failed` : ""})`
+                : "Sync jobs"}
           </button>
         </div>
       </div>

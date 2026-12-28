@@ -19,11 +19,15 @@ export function ProfileEditor({ onSave }: ProfileEditorProps) {
     resume_text: "",
   })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    api.getProfile().then((p: any) => {
+  const loadProfile = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const p: any = await api.getProfile()
       setProfile({
         ...p,
         skills: Array.isArray(p.skills) ? p.skills.join(", ") : "",
@@ -31,8 +35,15 @@ export function ProfileEditor({ onSave }: ProfileEditorProps) {
         salary_min: p.salary_min ?? "",
         years_experience: p.years_experience ?? "",
       })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load profile")
+    } finally {
       setLoading(false)
-    })
+    }
+  }
+
+  useEffect(() => {
+    loadProfile()
   }, [])
 
   const handleSave = async (e: React.FormEvent) => {
@@ -53,6 +64,26 @@ export function ProfileEditor({ onSave }: ProfileEditorProps) {
   }
 
   if (loading) return <div className="text-white/50">Loading profile…</div>
+
+  if (error) {
+    return (
+      <section className="card p-6 space-y-4">
+        <div className="flex items-center gap-2 mb-2">
+          <FileText size={18} className="text-red-500" />
+          <h2 className="text-lg font-semibold text-white">Resume &amp; Preferences</h2>
+        </div>
+        <div className="bg-red-500/10 border border-red-500/30 p-3 rounded-lg">
+          <p className="text-sm text-red-200">{error}</p>
+          <button
+            onClick={loadProfile}
+            className="mt-2 text-xs text-nothing-orange underline hover:text-orange-400"
+          >
+            Retry
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="card p-6 space-y-6">

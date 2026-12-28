@@ -267,7 +267,11 @@ def ingest_all(db: Session) -> Dict[str, Dict[str, int]]:
             continue
 
         ttl = source_cfg.get("cache_ttl_hours", 6)
-        counts = {"added": 0, "skipped": 0, "failed": 0}
+        counts = {"added": 0, "skipped": 0, "failed": 0, "cached": 0}
+
+        # If the job table is empty, ignore cache TTL so we can populate it.
+        # Remotive's 6-hour rate limit still applies via its cache file.
+        table_empty = db.exec(select(Job)).first() is None
 
         try:
             fetcher = SOURCE_MAP[source_name]
@@ -277,9 +281,10 @@ def ingest_all(db: Session) -> Dict[str, Dict[str, int]]:
             results[source_name] = counts
             continue
 
-        # Rate-limit check
-        if not _should_fetch(source_name, ttl):
+        # Rate-limit check (bypassed when table is empty)
+        if not table_empty and not _should_fetch(source_name, ttl):
             logger.info("Skipping %s: fetched within ttl (%sh)", source_name, ttl)
+            counts["cached"] = 1
             results[source_name] = counts
             continue
 

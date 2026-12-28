@@ -12,7 +12,7 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
-  const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number } | null>(null)
+  const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number; cached: number } | null>(null)
   const [hiddenCount, setHiddenCount] = useState<{ hidden: number; total: number } | null>(null)
   const [view, setView] = useState<"matched" | "all">("matched")
 
@@ -73,6 +73,7 @@ export default function JobsPage() {
         added: res.added ?? 0,
         skipped: res.skipped ?? 0,
         failed: res.failed ?? 0,
+        cached: res.cached ?? 0,
       })
       await loadJobs()
       await loadHiddenCount()
@@ -144,7 +145,8 @@ export default function JobsPage() {
       {syncResult && (
         <div className="text-xs text-white/60 mb-4">
           Added {syncResult.added} • Skipped {syncResult.skipped} duplicates
-          {syncResult.failed > 0 && ` • ${syncResult.failed} source(s) failed`}
+          {syncResult.cached > 0 && ` • ${syncResult.cached} cached`}
+          {syncResult.failed > 0 && ` • ${syncResult.failed} failed`}
         </div>
       )}
 
