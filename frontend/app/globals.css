@@ -2,10 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Doto:wght@400;600;800&family=Inter:wght@300;400;500;600&display=swap");
 
 :root {
-  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-doto: "Doto", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --accent-red: #D71921;
+  --accent-red-dim: #D7192115;
 }
 
 * {
@@ -16,8 +19,16 @@ html,
 body {
   background: #000000;
   color: #ffffff;
-  font-family: var(--font-inter);
+  font-family: var(--font-body);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  /* Subtle white dot-grid background */
+  background-image: radial-gradient(#ffffff 0.6px, transparent 0.6px);
+  background-size: 12px 12px;
+  background-opacity: 0.03;
+}
+
+body {
+  min-height: 100vh;
 }
 
 a {
@@ -30,11 +41,6 @@ button {
 }
 
 /* Nothing style utilities */
-.border-dotted-orange {
-  border-style: dotted;
-  border-color: #ff8c00;
-}
-
 .card {
   background: #0a0a0a;
   border: 1px solid #141414;
@@ -51,7 +57,7 @@ button {
 
 .input-nothing:focus {
   outline: none;
-  border-color: #ff8c00;
+  border-color: #D71921;
 }
 
 .tag {
@@ -66,14 +72,41 @@ button {
 }
 
 .tag:hover {
-  border-color: #ff8c00;
-  color: #ff8c00;
+  border-color: #D71921;
+  color: #D71921;
 }
 
 .tag.active {
-  background: #ff8c00;
+  background: #D71921;
   color: #000000;
-  border-color: #ff8c00;
+  border-color: #D71921;
+}
+
+/* Doto font for headings and big numbers */
+.font-doto {
+  font-family: var(--font-doto);
+}
+
+/* Red accent */
+.bg-nothing-red {
+  background-color: #D71921;
+}
+
+.text-nothing-red {
+  color: #D71921;
+}
+
+.border-nothing-red {
+  border-color: #D71921;
+}
+
+.bg-nothing-red-dim {
+  background-color: #D7192115;
+}
+
+.border-dotted-red {
+  border-style: dotted;
+  border-color: #D71921;
 }
 
 @layer utilities {

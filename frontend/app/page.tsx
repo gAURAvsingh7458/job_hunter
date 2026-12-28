@@ -1,19 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
 import { api } from "@/lib/api"
 import { DottedSeparator } from "@/components/DottedSeparator"
-import { ProfileEditor } from "@/components/ProfileEditor"
-import {
-  Rocket,
-  Mail,
-  Calendar,
-  Zap,
-  TrendingUp,
-  RefreshCw,
-  Briefcase,
-} from "lucide-react"
+import { Rocket, Mail, Calendar, Zap, TrendingUp, RefreshCw } from "lucide-react"
 
 interface Job {
   id: number
@@ -28,7 +18,6 @@ interface Job {
 }
 
 export default function Dashboard() {
-  const [profile, setProfile] = useState<any>(null)
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
@@ -36,8 +25,7 @@ export default function Dashboard() {
   const [applicationsCount, setApplicationsCount] = useState<number>(0)
 
   const loadJobs = async () => {
-    const [p, j] = await Promise.all([api.getProfile(), api.getMatchedJobs()])
-    setProfile(p)
+    const j = await api.getMatchedJobs()
     setJobs(j)
   }
 
@@ -80,7 +68,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center py-24">
-        <div className="text-white/50">Preparing today&apos;s mission…</div>
+        <div className="text-white/50 font-doto text-lg">Preparing today&apos;s mission…</div>
       </div>
     )
   }
@@ -90,19 +78,22 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-dotted border-white/10 pb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">CareerPilot</h1>
-          <p className="text-sm text-white/50 mt-1">
+          <h1 className="text-3xl font-doto font-bold text-white tracking-tight">CareerPilot</h1>
+          <p className="text-sm text-white/50 mt-1 font-body">
             Your AI job-hunt autopilot — match, tailor, apply, review.
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/jobs" className="text-xs font-medium text-white border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
+          <a
+            href="/jobs"
+            className="text-xs font-medium text-white border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors font-body"
+          >
             Open jobs
-          </Link>
+          </a>
           <button
             onClick={handleSync}
             disabled={syncing}
-            className={`bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2`}
+            className={`bg-red text-black font-medium px-4 py-2 rounded-lg hover:bg-red/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-body`}
           >
             {syncing && <RefreshCw size={16} className="animate-spin" />}
             {syncing
@@ -117,7 +108,7 @@ export default function Dashboard() {
       {/* Today&apos;s mission */}
       <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <StatCard
-          icon={<Rocket className="text-nothing-orange" />}
+          icon={<Rocket className="text-red" />}
           label="Matched today"
           value={matched.length}
           sub="Strong fit for your profile"
@@ -144,50 +135,13 @@ export default function Dashboard() {
 
       <DottedSeparator />
 
-      {/* Quick actions / profile */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <ProfileEditor onSave={loadJobs} />
-        </div>
-        <div className="space-y-4">
-          <div className="card p-5">
-            <h3 className="text-sm font-medium text-white mb-4 uppercase tracking-wider text-white/70">
-              Next steps
-            </h3>
-            <div className="space-y-3">
-              <ActionRow
-                icon={<Zap className="text-nothing-orange w-4 h-4 shrink-0" />}
-                label="Review matched jobs and approve applications"
-              />
-              <ActionRow
-                icon={<Mail className="text-white/40 w-4 h-4 shrink-0" />}
-                label="Send follow-ups to yesterday&apos;s applications"
-              />
-              <ActionRow
-                icon={<Calendar className="text-white/40 w-4 h-4 shrink-0" />}
-                label="Block tomorrow&apos;s apply time in your planner"
-              />
-              <Link
-                href="/tracker"
-                className="flex items-center gap-3 text-sm text-white/80 hover:text-white transition-colors"
-              >
-                <Briefcase className="w-4 h-4 shrink-0" />
-                <span>View application tracker</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <DottedSeparator />
-
       {/* Matched jobs preview */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">Top matches</h2>
+          <h2 className="text-lg font-doto font-semibold text-white">Top matches</h2>
           <a
             href="/jobs"
-            className="text-xs font-medium text-nothing-orange hover:underline"
+            className="text-xs font-medium text-red hover:underline font-body"
           >
             View all {jobs.length} jobs
           </a>
@@ -197,12 +151,12 @@ export default function Dashboard() {
             <article key={job.id} className="card p-4 border-dotted-b border-white/5">
               <div className="flex items-start justify-between mb-2">
                 <h3 className="text-base font-medium text-white">{job.title}</h3>
-                <span className="text-xs font-medium bg-nothing-orange/10 text-nothing-orange px-2 py-0.5 rounded">
+                <span className="text-xs font-medium bg-red/10 text-red px-2 py-0.5 rounded">
                   {job.match_score}% match
                 </span>
               </div>
               <p className="text-sm text-white/60 mb-2">{job.company}</p>
-              <div className="flex items-center gap-1 text-xs text-white/40">
+              <div className="flex items-center gap-1 text-xs text-white/40 font-body">
                 <span>{job.remote ? "Remote" : job.location}</span>
                 <span>•</span>
                 <span>{new Date(job.posted_at ?? Date.now()).toLocaleDateString()}</span>
@@ -211,7 +165,7 @@ export default function Dashboard() {
           ))}
         </div>
         {matched.length === 0 && (
-          <div className="text-sm text-white/50 mt-4">
+          <div className="text-sm text-white/50 mt-4 font-body">
             No strong matches yet — save your profile and sync jobs.
           </div>
         )}
@@ -224,18 +178,9 @@ function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: s
   return (
     <div className="card p-5">
       <div className="flex items-center gap-3 mb-3">{icon}</div>
-      <div className="text-2xl font-bold text-white">{value}</div>
-      <p className="text-sm text-white/60">{label}</p>
-      <p className="text-xs text-white/40 mt-1">{sub}</p>
-    </div>
-  )
-}
-
-function ActionRow({ icon, label }: { icon: React.ReactNode; label: string }) {
-  return (
-    <div className="flex items-center gap-3 text-sm text-white/80">
-      {icon}
-      <span>{label}</span>
+      <div className="text-3xl font-doto font-bold text-white">{value}</div>
+      <p className="text-sm text-white/60 font-body">{label}</p>
+      <p className="text-xs text-white/40 mt-1 font-body">{sub}</p>
     </div>
   )
 }

@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { DottedSeparator } from "@/components/DottedSeparator"
-import { Clock, Briefcase, Users, Award, X, Eye } from "lucide-react"
+import { Briefcase, Users, Award, X, Eye } from "lucide-react"
 
 const STATUS_GROUPS = [
-  { key: "shortlisted", label: "Shortlisted", icon: Eye, color: "text-nothing-orange" },
+  { key: "shortlisted", label: "Shortlisted", icon: Eye, color: "text-red" },
   { key: "applied", label: "Applied", icon: Briefcase, color: "text-blue-500" },
   { key: "interview", label: "Interview", icon: Users, color: "text-purple-500" },
   { key: "offer", label: "Offer", icon: Award, color: "text-green-500" },
@@ -61,7 +61,7 @@ export default function TrackerPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center py-24">
-        <div className="text-white/50">Loading tracker…</div>
+        <div className="text-white/50 font-doto text-lg">Loading tracker…</div>
       </div>
     )
   }
@@ -79,14 +79,14 @@ export default function TrackerPage() {
     <div className="min-h-screen px-6 py-8 max-w-5xl mx-auto space-y-8">
       <div className="flex items-center justify-between border-b border-dotted border-white/10 pb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Application Tracker</h1>
-          <p className="text-sm text-white/50 mt-1">
+          <h1 className="text-3xl font-doto font-bold text-white tracking-tight">Application Tracker</h1>
+          <p className="text-sm text-white/50 mt-1 font-body">
             Your jobs grouped by application status.
           </p>
         </div>
         <a
           href="/jobs"
-          className="text-xs font-medium text-nothing-orange hover:underline flex items-center gap-1"
+          className="text-xs font-medium text-red hover:underline flex items-center gap-1 font-body"
         >
           <Eye size={14} /> Back to job feed
         </a>
@@ -98,10 +98,10 @@ export default function TrackerPage() {
           <section key={group.key} className="space-y-3">
             <div className="flex items-center gap-2 mb-2">
               <group.icon size={16} className={`${group.color} shrink-0`} />
-              <h2 className="text-sm font-medium text-white uppercase tracking-wider">
+              <h2 className="text-sm font-doto font-bold text-white uppercase tracking-wider">
                 {group.label}
               </h2>
-              <span className="text-xs font-medium bg-white/5 border border-white/10 px-2 py-0.5 rounded">
+              <span className="text-xs font-medium bg-white/5 border border-white/10 px-2 py-0.5 rounded font-body">
                 {groupJobs.length}
               </span>
             </div>
@@ -114,7 +114,7 @@ export default function TrackerPage() {
                   <div className="flex-1">
                     <h3 className="text-base font-medium text-white">{job.title}</h3>
                     <p className="text-sm text-white/60">{job.company}</p>
-                    <div className="flex items-center gap-2 text-xs text-white/40 mt-1">
+                    <div className="flex items-center gap-2 text-xs text-white/40 mt-1 font-body">
                       <span>{job.remote ? "Remote" : job.location || "—"}</span>
                       {job.match_score != null && (
                         <span>{job.match_score}% match</span>
@@ -125,7 +125,7 @@ export default function TrackerPage() {
                     value={job.status || "new"}
                     onChange={(e) => handleStatusChange(job.id, e.target.value)}
                     disabled={saving.has(job.id)}
-                    className="text-xs bg-transparent border border-white/10 rounded px-2 py-1 text-white/70 focus:outline-none focus:border-nothing-orange disabled:opacity-50"
+                    className="text-xs bg-transparent border border-white/10 rounded px-2 py-1 text-white/70 focus:outline-none focus:border-red disabled:opacity-50 font-body"
                   >
                     {ALL_STATUSES.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -136,7 +136,7 @@ export default function TrackerPage() {
                 </article>
               ))}
               {groupJobs.length === 0 && (
-                <div className="text-xs text-white/40 italic">No jobs</div>
+                <div className="text-xs text-white/40 italic font-body">No jobs</div>
               )}
             </div>
           </section>
@@ -144,7 +144,7 @@ export default function TrackerPage() {
       })}
 
       <DottedSeparator />
-      <div className="text-center text-white/30 text-xs">
+      <div className="text-center text-white/30 text-xs font-body">
         CareerPilot • Update status from the dropdown or the Job Feed page.
       </div>
     </div>

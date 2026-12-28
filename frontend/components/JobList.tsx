@@ -41,7 +41,7 @@ export function JobList({
   if (visibleJobs.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-white/50">{emptyMessage}</p>
+        <p className="text-white/50 font-body">{emptyMessage}</p>
       </div>
     )
   }

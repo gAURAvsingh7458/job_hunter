@@ -95,7 +95,7 @@ export default function JobsPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center py-24">
-        <div className="text-white/50">Loading jobs…</div>
+        <div className="text-white/50 font-doto text-lg">Loading jobs…</div>
       </div>
     )
   }
@@ -104,7 +104,7 @@ export default function JobsPage() {
     <div className="min-h-screen px-6 py-8 max-w-5xl mx-auto space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-dotted border-white/10 pb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Job Feed</h1>
+          <h1 className="text-3xl font-doto font-bold text-white tracking-tight">Job Feed</h1>
           <p className="text-sm text-white/50 mt-1">
             Ranked by match score against your profile. Open the original posting to apply.
           </p>
@@ -114,7 +114,7 @@ export default function JobsPage() {
             onClick={() => setView("all")}
             className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${
               view === "all"
-                ? "bg-nothing-orange text-black border-nothing-orange"
+                ? "bg-red text-black border-red"
                 : "border-white/10 text-white/60 hover:bg-white/5"
             }`}
           >
@@ -124,7 +124,7 @@ export default function JobsPage() {
             onClick={() => setView("matched")}
             className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${
               view === "matched"
-                ? "bg-nothing-orange text-black border-nothing-orange"
+                ? "bg-red text-black border-red"
                 : "border-white/10 text-white/60 hover:bg-white/5"
             }`}
           >
@@ -133,7 +133,7 @@ export default function JobsPage() {
           <button
             onClick={handleSync}
             disabled={syncing}
-            className={`flex items-center gap-2 bg-nothing-orange text-black font-medium px-4 py-2 rounded-lg hover:bg-orange-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+            className={`flex items-center gap-2 bg-red text-black font-medium px-4 py-2 rounded-lg hover:bg-red/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             {syncing && <RefreshCw size={16} className="animate-spin" />}
             <Plus size={16} />
@@ -152,7 +152,7 @@ export default function JobsPage() {
 
       {/* Filter toggles */}
       <div className="flex flex-wrap gap-2 mb-2 items-center">
-        <span className="text-xs text-white/50">Filters:</span>
+        <span className="text-xs text-white/50 font-body">Filters:</span>
         <ToggleButton
           active={filters.internship}
           onToggle={() => toggleFilter("internship")}
@@ -174,7 +174,7 @@ export default function JobsPage() {
           label="Show hidden"
         />
         {activeFilters > 0 && (
-          <span className="text-xs text-nothing-orange flex items-center gap-1">
+          <span className="text-xs text-red flex items-center gap-1 font-body">
             {activeFilters} active
           </span>
         )}
@@ -184,12 +184,12 @@ export default function JobsPage() {
       {!filters.show_hidden && hiddenJobs > 0 && (
         <div className="bg-white/5 border border-white/10 p-3 rounded-lg mb-4 flex items-center gap-2">
           <EyeOff size={16} className="text-white/40 shrink-0" />
-          <span className="text-sm text-white/70">
+          <span className="text-sm text-white/70 font-body">
             {hiddenJobs} job{hiddenJobs !== 1 ? "s" : ""} hidden by default (senior or not India-eligible or ignored)
           </span>
           <button
             onClick={() => toggleFilter("show_hidden")}
-            className="ml-auto text-xs text-nothing-orange underline"
+            className="ml-auto text-xs text-red underline font-body"
           >
             Show them
           </button>
@@ -213,7 +213,7 @@ export default function JobsPage() {
         hideIgnored={!filters.show_hidden}
       />
 
-      <div className="mt-8 text-center text-white/30 text-xs">
+      <div className="mt-8 text-center text-white/30 text-xs font-body">
         CareerPilot • Jobs refresh on sync. Application tracking comes next.
       </div>
     </div>
@@ -234,9 +234,9 @@ function ToggleButton({
       onClick={onToggle}
       className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${
         active
-          ? "bg-nothing-orange text-black border-nothing-orange"
+          ? "bg-red text-black border-red"
           : "border-white/10 text-white/50 hover:border-white/30 hover:text-white"
-      }`}
+      } font-body`}
     >
       {label}
     </button>

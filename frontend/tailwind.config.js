@@ -15,8 +15,8 @@ module.exports = {
           surface: "#0a0a0a",
           border: "#141414",
           muted: "#737373",
-          orange: "#ff8c00",
-          orangeDim: "#ff8c0015",
+          red: "#D71921",
+          redDim: "#D7192115",
         },
       },
       fontFamily: {
