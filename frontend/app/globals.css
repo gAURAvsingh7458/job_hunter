@@ -17,14 +17,12 @@
 
 html,
 body {
-  background: #000000;
+  background-color: #000;
+  background-image: radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px);
+  background-size: 18px 18px;
   color: #ffffff;
   font-family: var(--font-body);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  /* Subtle white dot-grid background */
-  background-image: radial-gradient(#ffffff 0.6px, transparent 0.6px);
-  background-size: 12px 12px;
-  background-opacity: 0.03;
 }
 
 body {
