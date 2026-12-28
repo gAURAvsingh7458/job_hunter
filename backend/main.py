@@ -88,7 +88,11 @@ def matched_jobs(
     profile = session.exec(select(Profile)).first()
     if not profile:
         return filtered
-    return match_jobs(filtered, profile)
+    matched = match_jobs(filtered, profile)
+    # "Matched only" = score >= 60 (unless show_hidden)
+    if not show_hidden:
+        matched = [j for j in matched if (j.match_score or 0) >= 60]
+    return matched
 
 
 @app.get("/jobs/hidden-count")
@@ -107,25 +111,16 @@ def hidden_count(session: Session = Depends(get_session)):
 
 @app.get("/jobs/applications-count")
 def applications_count(session: Session = Depends(get_session)):
-    """Count jobs with status=applied in the last 7 days."""
+    """Count distinct jobs that have an activity with new_status='applied'
+    in the last 7 days, whatever their current status."""
     cutoff = datetime.utcnow() - timedelta(days=7)
-    jobs = session.exec(
-        select(Job).where(Job.status == "applied")
+    applied_job_ids = session.exec(
+        select(Activity.job_id).where(
+            Activity.new_status == "applied",
+            Activity.changed_at >= cutoff,
+        ).distinct()
     ).all()
-    count = 0
-    for job in jobs:
-        # Count if there's an activity showing applied within last 7 days,
-        # or if the job was recently fetched (fallback for directly-created jobs)
-        acts = session.exec(
-            select(Activity).where(
-                Activity.job_id == job.id,
-                Activity.new_status == "applied",
-                Activity.changed_at >= cutoff,
-            )
-        ).all()
-        if acts or (job.fetched_at and job.fetched_at >= cutoff):
-            count += 1
-    return {"count": count}
+    return {"count": len(applied_job_ids)}
 
 
 @app.patch("/jobs/{job_id}/status")
@@ -172,17 +167,6 @@ def tracker(session: Session = Depends(get_session)):
     """Return all jobs grouped by status (frontend groups them)."""
     jobs = session.exec(select(Job)).all()
     return jobs
-
-
-@app.get("/jobs/hidden-count")
-def hidden_count(session: Session = Depends(get_session)):
-    """Return how many jobs would be hidden by default filters."""
-    jobs = session.exec(select(Job)).all()
-    hidden = 0
-    for job in jobs:
-        if job.seniority == "senior" or job.eligibility == "restricted":
-            hidden += 1
-    return {"hidden": hidden, "total": len(jobs)}
 
 
 @app.get("/jobs/{job_id}", response_model=JobRead)

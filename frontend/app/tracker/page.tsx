@@ -3,28 +3,60 @@
 import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { DottedSeparator } from "@/components/DottedSeparator"
-import { JobList } from "@/components/JobList"
-import { Clock, Mail, Briefcase, Users, Award, X, Eye } from "lucide-react"
+import { Clock, Briefcase, Users, Award, X, Eye } from "lucide-react"
 
 const STATUS_GROUPS = [
-  { key: "new", label: "New", icon: Clock, color: "text-white/50" },
   { key: "shortlisted", label: "Shortlisted", icon: Eye, color: "text-nothing-orange" },
   { key: "applied", label: "Applied", icon: Briefcase, color: "text-blue-500" },
   { key: "interview", label: "Interview", icon: Users, color: "text-purple-500" },
   { key: "offer", label: "Offer", icon: Award, color: "text-green-500" },
   { key: "rejected", label: "Rejected", icon: X, color: "text-red-500" },
-  { key: "ignored", label: "Ignored", icon: X, color: "text-gray-500" },
+]
+
+const ALL_STATUSES = [
+  { value: "new", label: "New" },
+  { value: "shortlisted", label: "Shortlisted" },
+  { value: "applied", label: "Applied" },
+  { value: "interview", label: "Interview" },
+  { value: "offer", label: "Offer" },
+  { value: "rejected", label: "Rejected" },
+  { value: "ignored", label: "Ignored" },
 ]
 
 export default function TrackerPage() {
   const [jobs, setJobs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState<Set<number>>(new Set())
 
   useEffect(() => {
-    api.getTracker()
-      .then((data: any) => setJobs(data))
-      .finally(() => setLoading(false))
+    loadJobs()
   }, [])
+
+  const loadJobs = async () => {
+    const data = await api.getTracker()
+    setJobs(data)
+    setLoading(false)
+  }
+
+  const handleStatusChange = async (jobId: number, status: string) => {
+    setSaving((prev) => {
+      const next = new Set(prev)
+      next.add(jobId)
+      return next
+    })
+    try {
+      await api.changeStatus(jobId, status)
+      await loadJobs()
+    } catch (err) {
+      console.error("Status change failed", err)
+    } finally {
+      setSaving((prev) => {
+        const next = new Set(prev)
+        next.delete(jobId)
+        return next
+      })
+    }
+  }
 
   if (loading) {
     return (
@@ -34,10 +66,11 @@ export default function TrackerPage() {
     )
   }
 
-  // Group jobs by status
+  // Group jobs by status, excluding "new" and "ignored"
   const grouped: Record<string, any[]> = {}
   jobs.forEach((j) => {
     const status = j.status || "new"
+    if (status === "new" || status === "ignored") return
     if (!grouped[status]) grouped[status] = []
     grouped[status].push(j)
   })
@@ -88,6 +121,18 @@ export default function TrackerPage() {
                       )}
                     </div>
                   </div>
+                  <select
+                    value={job.status || "new"}
+                    onChange={(e) => handleStatusChange(job.id, e.target.value)}
+                    disabled={saving.has(job.id)}
+                    className="text-xs bg-transparent border border-white/10 rounded px-2 py-1 text-white/70 focus:outline-none focus:border-nothing-orange disabled:opacity-50"
+                  >
+                    {ALL_STATUSES.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
                 </article>
               ))}
               {groupJobs.length === 0 && (
@@ -100,7 +145,7 @@ export default function TrackerPage() {
 
       <DottedSeparator />
       <div className="text-center text-white/30 text-xs">
-        CareerPilot • Update status from the Job Feed page.
+        CareerPilot • Update status from the dropdown or the Job Feed page.
       </div>
     </div>
   )

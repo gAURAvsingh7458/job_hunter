@@ -80,15 +80,57 @@ def test_change_status_not_found():
 
 
 def test_applications_count():
+    """Count distinct jobs with activity new_status='applied' in last 7 days,
+    whatever their current status. No fetched_at fallback."""
+    from datetime import datetime, timedelta
+
     with Session(engine) as session:
-        _make_job(session, "applied")
-        _make_job(session, "applied")
+        # Job 1: applied yesterday, still "applied" → COUNTED
+        j1 = _make_job(session, "applied")
+        a1 = Activity(
+            job_id=j1.id,
+            old_status="new",
+            new_status="applied",
+            changed_at=datetime.utcnow() - timedelta(days=1),
+        )
+        session.add(a1)
+
+        # Job 2: applied yesterday, now "interview" → COUNTED (current status doesn't matter)
+        j2 = _make_job(session, "interview")
+        a2a = Activity(
+            job_id=j2.id,
+            old_status="new",
+            new_status="applied",
+            changed_at=datetime.utcnow() - timedelta(days=1),
+        )
+        a2b = Activity(
+            job_id=j2.id,
+            old_status="applied",
+            new_status="interview",
+            changed_at=datetime.utcnow(),
+        )
+        session.add(a2a)
+        session.add(a2b)
+
+        # Job 3: applied 10 days ago → NOT COUNTED (outside 7-day window)
+        j3 = _make_job(session, "applied")
+        a3 = Activity(
+            job_id=j3.id,
+            old_status="new",
+            new_status="applied",
+            changed_at=datetime.utcnow() - timedelta(days=10),
+        )
+        session.add(a3)
+
+        # Job 4: never applied → NOT COUNTED
         _make_job(session, "new")
-        _make_job(session, "interview")
+
+        session.commit()
+
     client = _client()
     resp = client.get("/jobs/applications-count")
     assert resp.status_code == 200
-    assert resp.json()["count"] == 2
+    assert resp.json()["count"] == 2, f"Expected 2, got {resp.json()['count']}"
 
 
 def test_tracker_returns_all_jobs():
