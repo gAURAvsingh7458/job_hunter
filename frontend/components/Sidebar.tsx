@@ -15,7 +15,7 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop left sidebar */}
-      <aside className="hidden md:flex left-0 top-0 h-full w-20 border-r border-white/10 z-50 flex flex-col items-center pt-8 pb-4 gap-2">
+      <aside className="hidden md:flex fixed left-0 top-0 h-full w-20 border-r border-white/10 z-50 flex flex-col items-center pt-8 pb-4 gap-2">
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.href
           return (

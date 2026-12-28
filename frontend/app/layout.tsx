@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`h-full ${inter.variable}`}>
         <Background />
         <Sidebar />
-        <main className="ml-20 pt-8 pb-12 max-w-5xl mx-auto w-full px-6">
+        <main className="md:pl-24 pt-8 pb-24 max-w-5xl mx-auto w-full px-6">
           {children}
         </main>
       </body>
