@@ -3,6 +3,8 @@ import { JobCard } from "./JobCard"
 interface JobListProps {
   jobs: JobCardProps["job"][]
   emptyMessage?: string
+  onStatusChange?: (id: number, status: string) => void
+  hideIgnored?: boolean
 }
 
 type JobCardProps = {
@@ -14,16 +16,29 @@ type JobCardProps = {
     remote?: boolean
     salary_min?: number | null
     salary_max?: number | null
+    salary_currency?: string | null
     match_score?: number | null
     match_explanation?: string[] | null
     posted_at?: string | null
     source?: string
     url: string
+    status?: string | null
   }
+  onStatusChange?: (id: number, status: string) => void
+  hideIgnored?: boolean
 }
 
-export function JobList({ jobs, emptyMessage = "No jobs found." }: JobListProps) {
-  if (jobs.length === 0) {
+export function JobList({
+  jobs,
+  emptyMessage = "No jobs found.",
+  onStatusChange,
+  hideIgnored = false,
+}: JobListProps) {
+  const visibleJobs = hideIgnored
+    ? jobs.filter((j) => j.status !== "ignored")
+    : jobs
+
+  if (visibleJobs.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <p className="text-white/50">{emptyMessage}</p>
@@ -33,10 +48,14 @@ export function JobList({ jobs, emptyMessage = "No jobs found." }: JobListProps)
 
   return (
     <div className="space-y-0">
-      {jobs.map((job) => (
-        <JobCard key={job.id} job={job} />
+      {visibleJobs.map((job) => (
+        <JobCard
+          key={job.id}
+          job={job}
+          onStatusChange={onStatusChange}
+          hideIgnored={hideIgnored}
+        />
       ))}
-      {/* Dotted separators between cards via border-bottom on card, handled in JobCard hover group */}
     </div>
   )
 }

@@ -21,6 +21,7 @@ class JobBase(SQLModel):
     seniority: Optional[str] = None       # intern / entry / mid / senior / unknown
     eligibility: Optional[str] = None     # india_ok / restricted / unknown
     min_experience: Optional[int] = None  # parsed from JD, or None
+    status: Optional[str] = None          # new / shortlisted / applied / interview / offer / rejected / ignored
 
 
 class Job(JobBase, table=True):
@@ -30,6 +31,8 @@ class Job(JobBase, table=True):
     match_score: Optional[int] = None
     match_explanation: Optional[List[str]] = Field(sa_column=Column(JSON), default=None)
 
+    activities: List["Activity"] = Relationship(back_populates="job")
+
 
 class JobRead(JobBase):
     id: int
@@ -37,6 +40,27 @@ class JobRead(JobBase):
 
     match_score: Optional[int] = None
     match_explanation: Optional[List[str]] = None
+    status: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
+class ActivityBase(SQLModel):
+    job_id: int = Field(foreign_key="job.id")
+    old_status: Optional[str] = None
+    new_status: str
+    changed_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class Activity(ActivityBase, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+
+    job: Optional[Job] = Relationship(back_populates="activities")
+
+
+class ActivityRead(ActivityBase):
+    id: int
+    changed_at: datetime
 
     model_config = {"from_attributes": True}
 

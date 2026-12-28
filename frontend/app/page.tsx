@@ -1,10 +1,19 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { api } from "@/lib/api"
 import { DottedSeparator } from "@/components/DottedSeparator"
 import { ProfileEditor } from "@/components/ProfileEditor"
-import { Rocket, Mail, Calendar, Zap, TrendingUp, RefreshCw } from "lucide-react"
+import {
+  Rocket,
+  Mail,
+  Calendar,
+  Zap,
+  TrendingUp,
+  RefreshCw,
+  Briefcase,
+} from "lucide-react"
 
 interface Job {
   id: number
@@ -15,6 +24,7 @@ interface Job {
   match_score?: number | null
   source?: string
   posted_at?: string | null
+  status?: string | null
 }
 
 export default function Dashboard() {
@@ -23,6 +33,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [syncResult, setSyncResult] = useState<{ added: number; skipped: number; failed: number } | null>(null)
+  const [applicationsCount, setApplicationsCount] = useState<number>(0)
 
   const loadJobs = async () => {
     const [p, j] = await Promise.all([api.getProfile(), api.getMatchedJobs()])
@@ -30,8 +41,18 @@ export default function Dashboard() {
     setJobs(j)
   }
 
+  const loadApplicationsCount = async () => {
+    try {
+      const res: any = await api.getApplicationsCount()
+      setApplicationsCount(res.count ?? 0)
+    } catch (e) {
+      console.error("Failed to load applications count", e)
+    }
+  }
+
   useEffect(() => {
     loadJobs().finally(() => setLoading(false))
+    loadApplicationsCount()
   }, [])
 
   const handleSync = async () => {
@@ -53,7 +74,6 @@ export default function Dashboard() {
   }
 
   const matched = jobs.filter((j) => (j.match_score ?? 0) >= 60)
-  const appliedToday = 0 // placeholder; wire to applications table later
   const repliesPending = 0
 
   if (loading) {
@@ -75,9 +95,9 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="text-xs font-medium text-white border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
+          <Link href="/jobs" className="text-xs font-medium text-white border border-white/10 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
             Open jobs
-          </button>
+          </Link>
           <button
             onClick={handleSync}
             disabled={syncing}
@@ -100,8 +120,8 @@ export default function Dashboard() {
         <StatCard
           icon={<Mail className="text-white/60" />}
           label="Applications"
-          value={appliedToday}
-          sub="Sent this week"
+          value={applicationsCount}
+          sub="Applied in last 7 days"
         />
         <StatCard
           icon={<Calendar className="text-white/60" />}
@@ -122,7 +142,7 @@ export default function Dashboard() {
       {/* Quick actions / profile */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <ProfileEditor onSave={() => setJobs([])} />
+          <ProfileEditor onSave={loadJobs} />
         </div>
         <div className="space-y-4">
           <div className="card p-5">
@@ -142,6 +162,13 @@ export default function Dashboard() {
                 icon={<Calendar className="text-white/40 w-4 h-4 shrink-0" />}
                 label="Block tomorrow&apos;s apply time in your planner"
               />
+              <Link
+                href="/tracker"
+                className="flex items-center gap-3 text-sm text-white/80 hover:text-white transition-colors"
+              >
+                <Briefcase className="w-4 h-4 shrink-0" />
+                <span>View application tracker</span>
+              </Link>
             </div>
           </div>
         </div>

@@ -25,7 +25,7 @@ export default function JobsPage() {
   })
 
   const buildParams = () => {
-    const params: { job_type?: string; seniority?: string; eligibility?: string; show_hidden?: boolean } = {}
+    const params: { job_type?: string; seniority?: string; eligibility?: string; show_hidden?: boolean; status?: string } = {}
     if (filters.internship) params.job_type = "internship"
     if (filters.entry) params.seniority = "entry"
     if (filters.india) params.eligibility = "india_ok"
@@ -53,6 +53,16 @@ export default function JobsPage() {
     loadJobs()
     loadHiddenCount()
   }, [view, filters.internship, filters.entry, filters.india, filters.show_hidden])
+
+  const handleStatusChange = async (id: number, status: string) => {
+    try {
+      await api.changeStatus(id, status)
+      await loadJobs()
+      await loadHiddenCount()
+    } catch (err) {
+      console.error("Status change failed", err)
+    }
+  }
 
   const handleSync = async () => {
     setSyncing(true)
@@ -173,7 +183,7 @@ export default function JobsPage() {
         <div className="bg-white/5 border border-white/10 p-3 rounded-lg mb-4 flex items-center gap-2">
           <EyeOff size={16} className="text-white/40 shrink-0" />
           <span className="text-sm text-white/70">
-            {hiddenJobs} job{hiddenJobs !== 1 ? "s" : ""} hidden by default (senior or not India-eligible)
+            {hiddenJobs} job{hiddenJobs !== 1 ? "s" : ""} hidden by default (senior or not India-eligible or ignored)
           </span>
           <button
             onClick={() => toggleFilter("show_hidden")}
@@ -194,7 +204,12 @@ export default function JobsPage() {
 
       <DottedSeparator />
 
-      <JobList jobs={jobs} emptyMessage="No jobs found. Sync jobs or save your profile first." />
+      <JobList
+        jobs={jobs}
+        emptyMessage="No jobs found. Sync jobs or save your profile first."
+        onStatusChange={handleStatusChange}
+        hideIgnored={!filters.show_hidden}
+      />
 
       <div className="mt-8 text-center text-white/30 text-xs">
         CareerPilot • Jobs refresh on sync. Application tracking comes next.
