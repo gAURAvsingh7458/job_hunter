@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Clock, MapPin } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 interface JobCardProps {
   job: {
@@ -44,13 +44,6 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function JobCard({ job, onStatusChange, hideIgnored = false }: JobCardProps) {
   const score = job.match_score ?? 0
-  const scoreColor =
-    score >= 70
-      ? "bg-red/10 text-red border-red/30"
-      : score >= 40
-        ? "bg-white/5 text-white/60 border-white/10"
-        : "bg-white/5 text-white/30 border-white/5"
-
   const status = job.status || "new"
   const statusColor = STATUS_COLORS[status] || STATUS_COLORS.new
 
@@ -61,93 +54,49 @@ export function JobCard({ job, onStatusChange, hideIgnored = false }: JobCardPro
     return null
   }
 
-  return (
-    <article className="group card p-5 hover:border-red/50 transition-colors">
-      <div className="flex flex-col md:flex-row md:items-center gap-4 mb-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 text-xs text-nothing-muted mb-1 uppercase tracking-wider font-body">
-            <span className="flex items-center gap-1">
-              <Clock size={10} />
-              {job.source}
-            </span>
-            {job.posted_at && (
-              <span>
-                • {new Date(job.posted_at).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                })}
-              </span>
-            )}
-          </div>
-          <h3 className="text-xl font-doto font-bold text-white hover:text-red transition-colors cursor-pointer">
-            {job.title}
-          </h3>
-          <div className="flex items-center gap-2 text-sm text-nothing-muted mt-1 font-body">
-            <MapPin size={14} className="shrink-0" />
-            {job.remote ? "Remote" : job.location || "Location not listed"}
-          </div>
-          <div className="flex items-center gap-2 mt-2">
-            <span
-              className={`px-2 py-0.5 rounded text-xs font-medium border ${statusColor} font-body`}
-            >
-              {STATUS_LABELS[status] || status}
-            </span>
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${scoreColor} font-body`}>
-              {score}% match
-            </span>
-          </div>
-        </div>
+  const btn =
+    "border border-white/15 rounded-md py-1.5 text-xs hover:border-red hover:text-red disabled:bg-red disabled:border-red disabled:text-white"
 
-        <div className="flex flex-col items-end gap-1 w-full md:w-auto">
-          <div className="flex flex-col items-end gap-1 w-full">
-            {onStatusChange && (
-              <div className="flex gap-1 w-full">
-                <button
-                  onClick={() => onStatusChange(job.id, "shortlisted")}
-                  disabled={status === "shortlisted"}
-                  className="text-xs font-medium border border-white/10 px-2 py-1 rounded hover:bg-white/5 transition-colors disabled:opacity-50 font-body"
-                >
-                  Shortlist
+  return (
+    <article className="group relative isolate h-full">
+      <div aria-hidden className="absolute inset-0 -z-10 translate-x-3 translate-y-3 rounded-2xl border border-white/10 bg-black" />
+      <div aria-hidden className="absolute inset-0 -z-10 translate-x-1.5 translate-y-1.5 rounded-2xl border border-white/20 bg-black transition-colors group-hover:border-red" />
+      <div className="card h-full min-h-[18rem] sm:aspect-square p-4 flex flex-col gap-2">
+        <div className="flex items-start justify-between">
+          <span className={`font-doto text-3xl font-extrabold ${score >= 60 ? "text-red" : "text-white"}`}>
+            {score}%
+          </span>
+          <span className={`px-2 py-0.5 rounded text-xs border ${statusColor}`}>
+            {STATUS_LABELS[status] || status}
+          </span>
+        </div>
+        <h3 className="font-semibold leading-snug line-clamp-3" title={job.title}>{job.title}</h3>
+        <p className="text-xs text-nothing-muted line-clamp-2">
+          {job.company} · {job.location || (job.remote ? "Remote" : "Location not listed")}
+        </p>
+        {hasSalary && (
+          <p className="text-xs">
+            {job.salary_currency} {job.salary_min!.toLocaleString()}–{job.salary_max!.toLocaleString()}
+          </p>
+        )}
+        <p className="text-xs text-white/50 line-clamp-2" title={job.match_explanation?.join(" · ")}>
+          {job.match_explanation?.join(" · ")}
+        </p>
+        <div className="mt-auto space-y-2">
+          {onStatusChange && (
+            <div className="grid grid-cols-3 gap-1">
+              {[["shortlisted", "Shortlist"], ["applied", "Applied"], ["ignored", "Ignore"]].map(([value, label]) => (
+                <button key={value} className={btn} disabled={status === value} onClick={() => onStatusChange(job.id, value)}>
+                  {label}
                 </button>
-                <button
-                  onClick={() => onStatusChange(job.id, "applied")}
-                  disabled={status === "applied"}
-                  className="text-xs font-medium border border-white/10 px-2 py-1 rounded hover:bg-white/5 transition-colors disabled:opacity-50 font-body"
-                >
-                  Applied
-                </button>
-                <button
-                  onClick={() => onStatusChange(job.id, "ignored")}
-                  disabled={status === "ignored"}
-                  className="text-xs font-medium border border-white/10 px-2 py-1 rounded hover:bg-white/5 transition-colors disabled:opacity-50 font-body"
-                >
-                  Ignore
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="mt-2">
-            <Link
-              href={job.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-xs text-nothing-muted hover:text-red transition-colors font-body"
-            >
-              Open posting <ArrowRight size={12} />
-            </Link>
-          </div>
+              ))}
+            </div>
+          )}
+          <Link href={job.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-nothing-muted hover:text-red">
+            Open posting <ArrowRight size={12} />
+          </Link>
         </div>
       </div>
-
-      {job.match_explanation && job.match_explanation.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-3">
-          {job.match_explanation.map((reason, i) => (
-            <span key={i} className="tag font-body">
-              {reason}
-            </span>
-          ))}
-        </div>
-      )}
     </article>
   )
 }

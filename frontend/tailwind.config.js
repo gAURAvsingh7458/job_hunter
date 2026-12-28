@@ -9,6 +9,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        red: { DEFAULT: "#D71921" },
         nothing: {
           black: "#000000",
           white: "#ffffff",
